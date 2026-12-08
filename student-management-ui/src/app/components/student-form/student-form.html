@@ -1,0 +1,79 @@
+<div class="dialog-header">
+  <h2 mat-dialog-title>{{ isEditMode ? 'EDIT STUDENT' : 'ADD STUDENT' }}</h2>
+  <button
+    mat-icon-button
+    type="button"
+    (click)="onCancel()"
+    aria-label="Close popup"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content class="dialog-body">
+  <form [formGroup]="form" class="row-wise-form">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>First Name</mat-label>
+      <input
+        matInput
+        [errorStateMatcher]="matcher"
+        formControlName="firstName"
+      />
+      <mat-error *ngIf="form.get('firstName')?.hasError('required')">
+        First name is required
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Last Name</mat-label>
+      <input
+        matInput
+        [errorStateMatcher]="matcher"
+        formControlName="lastName"
+      />
+      <mat-error *ngIf="form.get('lastName')?.hasError('required')">
+        Last name is required
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Email</mat-label>
+      <input matInput [errorStateMatcher]="matcher" formControlName="email" />
+      <mat-error *ngIf="form.get('email')?.hasError('required')">
+        Email is required
+      </mat-error>
+      <mat-error *ngIf="form.get('email')?.hasError('email')">
+        Enter a valid email
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Courses</mat-label>
+      <mat-select
+        [errorStateMatcher]="matcher"
+        formControlName="courses"
+        multiple
+      >
+        <mat-option *ngFor="let c of data.allCourses" [value]="c.id">
+          {{ c.code }} — {{ c.title }}
+        </mat-option>
+      </mat-select>
+      <mat-error *ngIf="form.get('courses')?.hasError('required')">
+        Select at least one course
+      </mat-error>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-footer">
+  <button mat-stroked-button type="button" (click)="onCancel()">Cancel</button>
+  <button
+    mat-flat-button
+    type="button"
+    class="dialog-submit-btn"
+    [disabled]="form.invalid"
+    (click)="submit()"
+  >
+    {{ isEditMode ? 'Update' : 'Save' }}
+  </button>
+</mat-dialog-actions>

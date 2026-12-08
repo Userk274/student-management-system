@@ -1,0 +1,75 @@
+<div class="table-container">
+  <div class="list-toolbar">
+    <div class="search-box">
+      <mat-icon>search</mat-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Search students..."
+      />
+    </div>
+
+    <button mat-flat-button class="primary-action-btn" (click)="add.emit()">
+      <mat-icon>add</mat-icon>
+      ADD STUDENT
+    </button>
+  </div>
+
+  <table mat-table [dataSource]="filteredStudents" class="full-width">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Name</th>
+      <td mat-cell *matCellDef="let s">{{ s.firstName }} {{ s.lastName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef>Email</th>
+      <td mat-cell *matCellDef="let s">{{ s.email }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="courses">
+      <th mat-header-cell *matHeaderCellDef>Enrolled Courses</th>
+      <td mat-cell *matCellDef="let s">
+        <div class="chips-wrap">
+          <span
+            class="pill-badge"
+            [ngStyle]="getBadgeStyle(c.id)"
+            *ngFor="let c of s.courses"
+          >
+            {{ c.code }}
+            <button
+              type="button"
+              class="chip-remove"
+              (click)="removeCourse.emit({ student: s, course: c })"
+            >
+              &times;
+            </button>
+          </span>
+          <span class="empty-text" *ngIf="!s.courses?.length">—</span>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>Actions</th>
+      <td mat-cell *matCellDef="let s">
+        <button
+          mat-icon-button
+          (click)="edit.emit(s)"
+          aria-label="Edit student"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          (click)="delete.emit(s)"
+          aria-label="Delete student"
+        >
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  </table>
+</div>

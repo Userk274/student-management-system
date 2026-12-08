@@ -1,0 +1,78 @@
+<header class="top-blue-bar">
+  <div class="bar-inner">
+    <h1>STUDENT MANAGEMENT SYSTEM</h1>
+  </div>
+</header>
+
+<main
+  class="dashboard-wrapper"
+  *ngIf="{ students: (students$ | async) ?? [], courses: (courses$ | async) ?? [] } as data"
+>
+  <section class="overview-section">
+    <h2 class="section-heading">OVERVIEW</h2>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-box blue"><mat-icon>groups</mat-icon></div>
+        <div>
+          <span class="kpi-label">TOTAL STUDENTS</span>
+          <div class="kpi-value">{{ data.students.length | number }}</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-box indigo"><mat-icon>menu_book</mat-icon></div>
+        <div>
+          <span class="kpi-label">ACTIVE COURSES</span>
+          <div class="kpi-value">{{ data.courses.length | number }}</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-box green"><mat-icon>school</mat-icon></div>
+        <div>
+          <span class="kpi-label">TOTAL ENROLLMENTS</span>
+          <div class="kpi-value">
+            {{ getTotalEnrollments(data.students) | number }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tab-bar">
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'students'"
+      (click)="activeTab = 'students'"
+    >
+      STUDENTS
+    </button>
+    <button
+      class="tab-btn"
+      [class.active]="activeTab === 'courses'"
+      (click)="activeTab = 'courses'"
+    >
+      COURSES
+    </button>
+  </nav>
+
+  <app-student-list
+    *ngIf="activeTab === 'students'"
+    [students]="data.students"
+    (add)="openStudentPopup(undefined, data.courses)"
+    (edit)="openStudentPopup($event, data.courses)"
+    (delete)="handleDeleteStudent($event)"
+    (removeCourse)="handleRemoveCourse($event)"
+  >
+  </app-student-list>
+
+  <app-course-list
+    *ngIf="activeTab === 'courses'"
+    [courses]="data.courses"
+    (add)="openCoursePopup()"
+    (edit)="openCoursePopup($event)"
+    (delete)="handleDeleteCourse($event)"
+  >
+  </app-course-list>
+</main>

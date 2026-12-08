@@ -1,0 +1,130 @@
+.top-blue-bar {
+  background-color: #1967d2;
+  color: #ffffff;
+  padding: 16px 28px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.bar-inner,
+.dashboard-wrapper {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.top-blue-bar h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.dashboard-wrapper {
+  margin: 22px auto 48px;
+  padding: 0 28px;
+}
+
+.overview-section {
+  margin-bottom: 24px;
+}
+
+.section-heading {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.04em;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-icon-box {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon-box mat-icon {
+  font-size: 30px;
+  width: 30px;
+  height: 30px;
+}
+
+.kpi-icon-box.blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.kpi-icon-box.indigo {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.kpi-icon-box.green {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.kpi-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+}
+
+.kpi-value {
+  font-size: 30px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 6px;
+  border-bottom: 2px solid #cbd5e1;
+  margin-bottom: 20px;
+}
+
+.tab-btn {
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  letter-spacing: 0.03em;
+}
+
+.tab-btn.active {
+  background: #1967d2;
+  border-color: #1967d2;
+  color: #ffffff;
+}
+
+@media (max-width: 860px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
