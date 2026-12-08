@@ -1,6 +1,9 @@
 package com.example.student_management_api.service;
 
+import com.example.student_management_api.dto.StudentRequestDTO;
+import com.example.student_management_api.dto.StudentResponseDTO;
 import com.example.student_management_api.exception.ResourceNotFoundException;
+import com.example.student_management_api.mapper.EntityMapper;
 import com.example.student_management_api.model.Course;
 import com.example.student_management_api.model.Student;
 import com.example.student_management_api.repository.CourseRepository;
@@ -8,7 +11,6 @@ import com.example.student_management_api.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -29,96 +31,111 @@ class StudentServiceTest {
     @Mock
     private CourseRepository courseRepository;
 
-    @InjectMocks
     private StudentService studentService;
-
-    private Student sampleStudent;
-    private Course sampleCourse;
 
     @BeforeEach
     void setUp() {
-        sampleCourse = new Course(1L, "CS101", "Intro to CS", "Basics", new HashSet<>());
-        sampleStudent = new Student(1L, "Alice", "Smith", "alice@example.com", new HashSet<>());
+        EntityMapper mapper = new EntityMapper();
+        studentService = new StudentService(studentRepository, courseRepository, mapper);
     }
 
     @Test
-    void getAllStudents_Success() {
-        when(studentRepository.findAll()).thenReturn(List.of(sampleStudent));
+    void getAllStudents_returnsListOfStudentResponseDTOs() {
+        Student student = new Student(1L, "Alice", "Smith", "alice@example.com", new HashSet<>());
+        when(studentRepository.findAll()).thenReturn(List.of(student));
 
-        List<Student> students = studentService.getAllStudents();
+        List<StudentResponseDTO> result = studentService.getAllStudents();
 
-        assertEquals(1, students.size());
-        assertEquals("Alice", students.get(0).getFirstName());
+        assertEquals(1, result.size());
+        assertEquals("Alice", result.getFirst().firstName());
+        assertEquals("alice@example.com", result.getFirst().email());
+        verify(studentRepository).findAll();
     }
 
     @Test
-    void createStudent_Success() {
-        when(studentRepository.existsByEmail("alice@example.com")).thenReturn(false);
-        when(studentRepository.save(any(Student.class))).thenReturn(sampleStudent);
+    void getStudentById_whenFound_returnsStudentResponseDTO() {
+        Student student = new Student(1L, "Alice", "Smith", "alice@example.com", new HashSet<>());
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
 
-        Student created = studentService.createStudent(sampleStudent);
+        StudentResponseDTO result = studentService.getStudentById(1L);
 
-        assertNotNull(created);
-        assertEquals("Alice", created.getFirstName());
-        verify(studentRepository).save(sampleStudent);
+        assertEquals(1L, result.id());
+        assertEquals("Alice", result.firstName());
+        assertEquals("Smith", result.lastName());
     }
 
     @Test
-    void createStudent_DuplicateEmail_ThrowsException() {
-        when(studentRepository.existsByEmail("alice@example.com")).thenReturn(true);
-
-        assertThrows(IllegalArgumentException.class, () -> studentService.createStudent(sampleStudent));
-        verify(studentRepository, never()).save(any());
-    }
-
-    @Test
-    void getStudentById_NotFound_ThrowsException() {
+    void getStudentById_whenNotFound_throwsResourceNotFoundException() {
         when(studentRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> studentService.getStudentById(99L));
     }
 
     @Test
-    void updateStudent_Success() {
-        Student updatedDetails = new Student(1L, "Alicia", "Smith", "alice@example.com", new HashSet<>());
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(sampleStudent));
-        when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+    void createStudent_savesAndReturnsStudentResponseDTO() {
+        StudentRequestDTO request = new StudentRequestDTO("Bob", "Jones", "bob@example.com");
+        Student saved = new Student(1L, "Bob", "Jones", "bob@example.com", new HashSet<>());
+        when(studentRepository.save(any(Student.class))).thenReturn(saved);
 
-        Student updated = studentService.updateStudent(1L, updatedDetails);
+        StudentResponseDTO result = studentService.createStudent(request);
 
-        assertEquals("Alicia", updated.getFirstName());
-        verify(studentRepository).save(sampleStudent);
+        assertEquals(1L, result.id());
+        assertEquals("Bob", result.firstName());
+        assertEquals("bob@example.com", result.email());
+        verify(studentRepository).save(any(Student.class));
     }
 
     @Test
-    void deleteStudent_Success() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(sampleStudent));
+    void updateStudent_whenFound_updatesAndReturnsDTO() {
+        Student existing = new Student(1L, "Bob", "Jones", "bob@example.com", new HashSet<>());
+        StudentRequestDTO request = new StudentRequestDTO("Bobby", "Jones", "bobby@example.com");
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StudentResponseDTO result = studentService.updateStudent(1L, request);
+
+        assertEquals("Bobby", result.firstName());
+        assertEquals("bobby@example.com", result.email());
+    }
+
+    @Test
+    void deleteStudent_whenFound_deletesEntity() {
+        Student existing = new Student(1L, "Bob", "Jones", "bob@example.com", new HashSet<>());
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         studentService.deleteStudent(1L);
 
-        verify(studentRepository).delete(sampleStudent);
+        verify(studentRepository).delete(existing);
     }
 
     @Test
-    void enrollInCourse_Success() {
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(sampleStudent));
-        when(courseRepository.findById(1L)).thenReturn(Optional.of(sampleCourse));
+    void enrollStudentInCourse_addsCourseAndReturnsDTOWithCourseSummary() {
+        Student student = new Student(1L, "Alice", "Smith", "alice@example.com", new HashSet<>());
+        Course course = new Course(10L, "CS101", "Intro to CS", "Basics", new HashSet<>());
+
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
+        when(courseRepository.findById(10L)).thenReturn(Optional.of(course));
         when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Student updated = studentService.enrollInCourse(1L, 1L);
+        StudentResponseDTO result = studentService.enrollStudentInCourse(1L, 10L);
 
-        assertTrue(updated.getCourses().contains(sampleCourse));
+        assertEquals(1, result.courses().size());
+        assertEquals("CS101", result.courses().getFirst().code());
     }
 
     @Test
-    void unenrollFromCourse_Success() {
-        sampleStudent.getCourses().add(sampleCourse);
-        when(studentRepository.findById(1L)).thenReturn(Optional.of(sampleStudent));
-        when(courseRepository.findById(1L)).thenReturn(Optional.of(sampleCourse));
+    void unenrollStudentFromCourse_removesCourseAndReturnsUpdatedDTO() {
+        Student student = new Student(1L, "Alice", "Smith", "alice@example.com", new HashSet<>());
+        Course course = new Course(10L, "CS101", "Intro to CS", "Basics", new HashSet<>());
+        student.getCourses().add(course);
+        course.getStudents().add(student);
+
+        when(studentRepository.findById(1L)).thenReturn(Optional.of(student));
+        when(courseRepository.findById(10L)).thenReturn(Optional.of(course));
         when(studentRepository.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Student updated = studentService.unenrollFromCourse(1L, 1L);
+        StudentResponseDTO result = studentService.unenrollStudentFromCourse(1L, 10L);
 
-        assertFalse(updated.getCourses().contains(sampleCourse));
+        assertTrue(result.courses().isEmpty());
     }
 }

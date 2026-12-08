@@ -1,6 +1,5 @@
 package com.example.student_management_api.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
@@ -30,8 +29,6 @@ public class Course {
 
     private String description;
 
-    // Must be Set<Student>, NOT just Student
     @ManyToMany(mappedBy = "courses")
-    @JsonIgnore
     private Set<Student> students = new HashSet<>();
 }

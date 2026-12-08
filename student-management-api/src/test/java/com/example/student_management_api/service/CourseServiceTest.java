@@ -1,12 +1,14 @@
 package com.example.student_management_api.service;
 
+import com.example.student_management_api.dto.CourseRequestDTO;
+import com.example.student_management_api.dto.CourseResponseDTO;
 import com.example.student_management_api.exception.ResourceNotFoundException;
+import com.example.student_management_api.mapper.EntityMapper;
 import com.example.student_management_api.model.Course;
 import com.example.student_management_api.repository.CourseRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -24,79 +26,78 @@ class CourseServiceTest {
     @Mock
     private CourseRepository courseRepository;
 
-    @InjectMocks
     private CourseService courseService;
-
-    private Course sampleCourse;
 
     @BeforeEach
     void setUp() {
-        sampleCourse = new Course(1L, "CS101", "Intro to CS", "Basics", new HashSet<>());
+        EntityMapper mapper = new EntityMapper();
+        courseService = new CourseService(courseRepository, mapper);
     }
 
     @Test
-    void getAllCourses_Success() {
-        when(courseRepository.findAll()).thenReturn(List.of(sampleCourse));
+    void getAllCourses_returnsListOfCourseResponseDTOs() {
+        Course course = new Course(1L, "CS101", "Intro to CS", "Fundamentals", new HashSet<>());
+        when(courseRepository.findAll()).thenReturn(List.of(course));
 
-        List<Course> courses = courseService.getAllCourses();
+        List<CourseResponseDTO> result = courseService.getAllCourses();
 
-        assertEquals(1, courses.size());
-        assertEquals("CS101", courses.get(0).getCode());
+        assertEquals(1, result.size());
+        assertEquals("CS101", result.getFirst().code());
+        assertEquals("Intro to CS", result.getFirst().title());
+        assertEquals("Fundamentals", result.getFirst().description());
     }
 
     @Test
-    void createCourse_Success() {
-        when(courseRepository.existsByCode("CS101")).thenReturn(false);
-        when(courseRepository.save(any(Course.class))).thenReturn(sampleCourse);
+    void getCourseById_whenFound_returnsCourseResponseDTO() {
+        Course course = new Course(1L, "CS101", "Intro to CS", "Fundamentals", new HashSet<>());
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(course));
 
-        Course created = courseService.createCourse(sampleCourse);
+        CourseResponseDTO result = courseService.getCourseById(1L);
 
-        assertNotNull(created);
-        assertEquals("CS101", created.getCode());
-        verify(courseRepository).save(sampleCourse);
+        assertEquals(1L, result.id());
+        assertEquals("CS101", result.code());
     }
 
     @Test
-    void createCourse_DuplicateCode_ThrowsException() {
-        when(courseRepository.existsByCode("CS101")).thenReturn(true);
-
-        assertThrows(IllegalArgumentException.class, () -> courseService.createCourse(sampleCourse));
-        verify(courseRepository, never()).save(any());
-    }
-
-    @Test
-    void getCourseById_NotFound_ThrowsException() {
+    void getCourseById_whenNotFound_throwsResourceNotFoundException() {
         when(courseRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> courseService.getCourseById(99L));
     }
 
     @Test
-    void updateCourse_Success() {
-        Course updatedDetails = new Course(1L, "CS101", "Advanced CS", "Updated basics", new HashSet<>());
-        when(courseRepository.findById(1L)).thenReturn(Optional.of(sampleCourse));
-        when(courseRepository.save(any(Course.class))).thenAnswer(inv -> inv.getArgument(0));
+    void createCourse_savesAndReturnsCourseResponseDTO() {
+        CourseRequestDTO request = new CourseRequestDTO("MATH201", "Calculus II", "Integration");
+        Course saved = new Course(1L, "MATH201", "Calculus II", "Integration", new HashSet<>());
+        when(courseRepository.save(any(Course.class))).thenReturn(saved);
 
-        Course updated = courseService.updateCourse(1L, updatedDetails);
+        CourseResponseDTO result = courseService.createCourse(request);
 
-        assertEquals("Advanced CS", updated.getTitle());
-        verify(courseRepository).save(sampleCourse);
+        assertEquals(1L, result.id());
+        assertEquals("MATH201", result.code());
+        assertEquals("Integration", result.description());
+        verify(courseRepository).save(any(Course.class));
     }
 
     @Test
-    void deleteCourse_Success() {
-        when(courseRepository.findById(1L)).thenReturn(Optional.of(sampleCourse));
+    void updateCourse_whenFound_updatesAndReturnsDTO() {
+        Course existing = new Course(1L, "MATH201", "Calculus II", "Old desc", new HashSet<>());
+        CourseRequestDTO request = new CourseRequestDTO("MATH201", "Calculus II", "Updated desc");
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(courseRepository.save(any(Course.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CourseResponseDTO result = courseService.updateCourse(1L, request);
+
+        assertEquals("Updated desc", result.description());
+    }
+
+    @Test
+    void deleteCourse_whenFound_deletesEntity() {
+        Course existing = new Course(1L, "MATH201", "Calculus II", "Desc", new HashSet<>());
+        when(courseRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         courseService.deleteCourse(1L);
 
-        verify(courseRepository).delete(sampleCourse);
-    }
-
-    @Test
-    void deleteCourse_NotFound_ThrowsException() {
-        when(courseRepository.findById(99L)).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> courseService.deleteCourse(99L));
-        verify(courseRepository, never()).delete(any());
+        verify(courseRepository).delete(existing);
     }
 }

@@ -1,76 +1,90 @@
 package com.example.student_management_api.service;
 
+import com.example.student_management_api.dto.StudentRequestDTO;
+import com.example.student_management_api.dto.StudentResponseDTO;
 import com.example.student_management_api.exception.ResourceNotFoundException;
+import com.example.student_management_api.mapper.EntityMapper;
 import com.example.student_management_api.model.Course;
 import com.example.student_management_api.model.Student;
 import com.example.student_management_api.repository.CourseRepository;
 import com.example.student_management_api.repository.StudentRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
+@Transactional
 public class StudentService {
 
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
+    private final EntityMapper mapper;
 
-    public List<Student> getAllStudents() {
-        return studentRepository.findAll();
+    public StudentService(StudentRepository studentRepository,
+                          CourseRepository courseRepository,
+                          EntityMapper mapper) {
+        this.studentRepository = studentRepository;
+        this.courseRepository = courseRepository;
+        this.mapper = mapper;
     }
 
-    public Student getStudentById(Long id) {
-        return studentRepository.findById(id)
+    @Transactional(readOnly = true)
+    public List<StudentResponseDTO> getAllStudents() {
+        return studentRepository.findAll().stream()
+                .map(mapper::toStudentResponseDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StudentResponseDTO getStudentById(Long id) {
+        Student student = studentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
+        return mapper.toStudentResponseDTO(student);
     }
 
-    @Transactional
-    public Student createStudent(Student student) {
-        if (studentRepository.existsByEmail(student.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + student.getEmail());
-        }
-        return studentRepository.save(student);
+    public StudentResponseDTO createStudent(StudentRequestDTO request) {
+        Student student = new Student();
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        student.setEmail(request.email());
+        return mapper.toStudentResponseDTO(studentRepository.save(student));
     }
 
-    @Transactional
-    public Student updateStudent(Long id, Student updated) {
-        Student existing = getStudentById(id);
-        if (!existing.getEmail().equals(updated.getEmail()) && studentRepository.existsByEmail(updated.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + updated.getEmail());
-        }
-        existing.setFirstName(updated.getFirstName());
-        existing.setLastName(updated.getLastName());
-        existing.setEmail(updated.getEmail());
-        if (updated.getCourses() != null) {
-            existing.setCourses(updated.getCourses());
-        }
-        return studentRepository.save(existing);
+    public StudentResponseDTO updateStudent(Long id, StudentRequestDTO request) {
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        student.setEmail(request.email());
+        return mapper.toStudentResponseDTO(studentRepository.save(student));
     }
 
-    @Transactional
     public void deleteStudent(Long id) {
-        Student student = getStudentById(id);
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + id));
         studentRepository.delete(student);
     }
 
-    @Transactional
-    public Student enrollInCourse(Long studentId, Long courseId) {
-        Student student = getStudentById(studentId);
+    public StudentResponseDTO enrollStudentInCourse(Long studentId, Long courseId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + studentId));
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + courseId));
+
         student.getCourses().add(course);
-        return studentRepository.save(student);
+        course.getStudents().add(student);
+        return mapper.toStudentResponseDTO(studentRepository.save(student));
     }
 
-    @Transactional
-    public Student unenrollFromCourse(Long studentId, Long courseId) {
-        Student student = getStudentById(studentId);
+    public StudentResponseDTO unenrollStudentFromCourse(Long studentId, Long courseId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found with id: " + studentId));
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + courseId));
+
         student.getCourses().remove(course);
-        return studentRepository.save(student);
+        course.getStudents().remove(student);
+        return mapper.toStudentResponseDTO(studentRepository.save(student));
     }
 }

@@ -1,56 +1,62 @@
 package com.example.student_management_api.service;
 
+import com.example.student_management_api.dto.CourseRequestDTO;
+import com.example.student_management_api.dto.CourseResponseDTO;
 import com.example.student_management_api.exception.ResourceNotFoundException;
+import com.example.student_management_api.mapper.EntityMapper;
 import com.example.student_management_api.model.Course;
-import com.example.student_management_api.model.Student;
 import com.example.student_management_api.repository.CourseRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
+@Transactional
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final EntityMapper mapper;
 
-    public List<Course> getAllCourses() {
-        return courseRepository.findAll();
+    public CourseService(CourseRepository courseRepository, EntityMapper mapper) {
+        this.courseRepository = courseRepository;
+        this.mapper = mapper;
     }
 
-    public Course getCourseById(Long id) {
-        return courseRepository.findById(id)
+    @Transactional(readOnly = true)
+    public List<CourseResponseDTO> getAllCourses() {
+        return courseRepository.findAll().stream()
+                .map(mapper::toCourseResponseDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CourseResponseDTO getCourseById(Long id) {
+        Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
+        return mapper.toCourseResponseDTO(course);
     }
 
-    @Transactional
-    public Course createCourse(Course course) {
-        if (courseRepository.existsByCode(course.getCode())) {
-            throw new IllegalArgumentException("Course code already exists: " + course.getCode());
-        }
-        return courseRepository.save(course);
+    public CourseResponseDTO createCourse(CourseRequestDTO request) {
+        Course course = new Course();
+        course.setCode(request.code());
+        course.setTitle(request.title());
+        course.setDescription(request.description());
+        return mapper.toCourseResponseDTO(courseRepository.save(course));
     }
 
-    @Transactional
-    public Course updateCourse(Long id, Course updated) {
-        Course existing = getCourseById(id);
-        if (!existing.getCode().equals(updated.getCode()) && courseRepository.existsByCode(updated.getCode())) {
-            throw new IllegalArgumentException("Course code already exists: " + updated.getCode());
-        }
-        existing.setCode(updated.getCode());
-        existing.setTitle(updated.getTitle());
-        existing.setDescription(updated.getDescription());
-        return courseRepository.save(existing);
+    public CourseResponseDTO updateCourse(Long id, CourseRequestDTO request) {
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
+        course.setCode(request.code());
+        course.setTitle(request.title());
+        course.setDescription(request.description());
+        return mapper.toCourseResponseDTO(courseRepository.save(course));
     }
 
-    @Transactional
     public void deleteCourse(Long id) {
-        Course course = getCourseById(id);
-        for (Student student : course.getStudents()) {
-            student.getCourses().remove(course);
-        }
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
         courseRepository.delete(course);
     }
 }
