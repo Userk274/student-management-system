@@ -6,27 +6,24 @@ import com.example.student_management_api.exception.ResourceNotFoundException;
 import com.example.student_management_api.mapper.EntityMapper;
 import com.example.student_management_api.model.Course;
 import com.example.student_management_api.repository.CourseRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 
 @Service
-@Transactional
+@RequiredArgsConstructor
 public class CourseService {
 
     private final CourseRepository courseRepository;
-    private final EntityMapper mapper;
-
-    public CourseService(CourseRepository courseRepository, EntityMapper mapper) {
-        this.courseRepository = courseRepository;
-        this.mapper = mapper;
-    }
+    private final EntityMapper entityMapper;
 
     @Transactional(readOnly = true)
     public List<CourseResponseDTO> getAllCourses() {
         return courseRepository.findAll().stream()
-                .map(mapper::toCourseResponseDTO)
+                .map(entityMapper::toCourseResponseDTO)
                 .toList();
     }
 
@@ -34,26 +31,35 @@ public class CourseService {
     public CourseResponseDTO getCourseById(Long id) {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
-        return mapper.toCourseResponseDTO(course);
+        return entityMapper.toCourseResponseDTO(course);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public CourseResponseDTO createCourse(CourseRequestDTO request) {
         Course course = new Course();
         course.setCode(request.code());
         course.setTitle(request.title());
         course.setDescription(request.description());
-        return mapper.toCourseResponseDTO(courseRepository.save(course));
+        course.setStudents(new HashSet<>());
+
+        Course savedCourse = courseRepository.save(course);
+        return entityMapper.toCourseResponseDTO(savedCourse);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public CourseResponseDTO updateCourse(Long id, CourseRequestDTO request) {
-        Course course = courseRepository.findById(id)
+        Course existingCourse = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
-        course.setCode(request.code());
-        course.setTitle(request.title());
-        course.setDescription(request.description());
-        return mapper.toCourseResponseDTO(courseRepository.save(course));
+
+        existingCourse.setCode(request.code());
+        existingCourse.setTitle(request.title());
+        existingCourse.setDescription(request.description());
+
+        Course updatedCourse = courseRepository.save(existingCourse);
+        return entityMapper.toCourseResponseDTO(updatedCourse);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public void deleteCourse(Long id) {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
